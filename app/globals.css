@@ -258,8 +258,8 @@
 @keyframes build { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes build-soft { from { transform: translateY(14px); } to { transform: none; } }
 
-/* Momento de inicio: con intro, el hero se arma después de ella */
-:root { --t0: 2.75s; }
+/* Momento de inicio: con intro, el hero se arma mientras el suelo se abre */
+:root { --t0: 4.85s; }
 .intro-done { --t0: 0.15s; }
 .bt-intro { --t0: 0.1s; }
 
@@ -268,26 +268,170 @@
 .bt-anim .bt-crown-clip { transform-box: fill-box; transform-origin: bottom; animation: reveal-up 1.1s var(--ease-organic) both; animation-delay: calc(var(--t0) + 0.85s); }
 .bt-anim .bt-ring { transform-box: fill-box; transform-origin: center; animation: leaf 0.7s var(--ease-organic) both; animation-delay: calc(var(--t0) + 1.45s + var(--r) * 0.16s); }
 
+/* ---------------------------------------------------------
+   INTRO · «Lo que el árbol tiene de florido vive de lo que tiene sepultado»
+   Línea de tiempo (s):
+   0.15 suelo · 0.5 motivos de consulta · 1.5 raíces · 1.6 los motivos se hunden
+   2.05 tronco y copa · 2.5 halo · 2.6 hojas · 3.1 nombre · 4.55 el suelo se abre · 5.5 fin
+   --------------------------------------------------------- */
+@keyframes intro-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes intro-out { to { opacity: 0; } }
+@keyframes intro-gone { to { visibility: hidden; } }
+@keyframes intro-sky-open { to { transform: translateY(-100%); } }
+@keyframes intro-soil-open { to { transform: translateY(100%); } }
+@keyframes intro-reason {
+  0% { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); filter: blur(3px); }
+  28% { opacity: 1; transform: translate(-50%, -50%); filter: blur(0); }
+  58% { opacity: 1; transform: translate(-50%, -50%); filter: blur(0); }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + (50 - var(--x)) * 0.62vw), calc(-50% - var(--y) * var(--soil-h) * 0.0068)) scale(0.55);
+    filter: blur(2px);
+  }
+}
+@keyframes intro-halo { from { opacity: 0; transform: translate(-50%, -50%) scale(0.55) rotate(-12deg); } to { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); } }
+
 .intro {
+  --gy: 54svh;                         /* altura de la línea de suelo */
+  --soil-h: calc(100svh - var(--gy));  /* alto del subsuelo */
+  --tw: min(68vw, 26rem, 44svh);       /* ancho del árbol */
+  --open: 4.55s;                       /* momento en que el suelo se abre */
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: grid;
-  place-items: center;
-  background: var(--color-paper);
+  overflow: hidden;
   cursor: pointer;
-  animation: fade-out 0.6s var(--ease-organic) 2.65s forwards;
+  animation: intro-gone 0s linear calc(var(--open) + 0.95s) forwards;
 }
-.intro-name { animation: build-soft 0.8s var(--ease-organic) 1.75s both; }
-.intro-role { animation: build-soft 0.8s var(--ease-organic) 1.95s both; }
+
+/* Las dos mitades */
+.intro-sky, .intro-soil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  animation-duration: 0.95s;
+  animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  animation-delay: var(--open);
+  animation-fill-mode: forwards;
+}
+.intro-sky { top: 0; height: var(--gy); overflow: hidden; background: var(--color-paper); animation-name: intro-sky-open; }
+.intro-soil {
+  top: var(--gy);
+  bottom: 0;
+  background: linear-gradient(180deg, var(--color-beige) 0%, #ede1d2 100%);
+  animation-name: intro-soil-open;
+}
+.intro-ground {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--color-sage);
+  transform-origin: center;
+  animation: spread 0.85s var(--ease-organic) 0.15s both;
+}
+
+/* Motivos de consulta: emergen en el subsuelo y las raíces los absorben */
+.intro-reason {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.15rem, 0.95rem + 1.1vw, 1.75rem);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-sage-deep);
+  opacity: 0;
+  animation: intro-reason 1.95s var(--ease-organic) calc(0.45s + var(--k) * 0.08s) forwards;
+}
+.intro-reason-wide { display: none; }
+@media (min-width: 48rem) { .intro-reason-wide { display: block; } }
+
+/* Escena */
+.intro-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: intro-out 0.4s var(--ease-organic) calc(var(--open) - 0.05s) forwards;
+}
+.intro-halo {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--gy) - var(--tw) * 0.2);
+  width: calc(var(--tw) * 1.05);
+  aspect-ratio: 1.15;
+  background: var(--color-aqua);
+  opacity: 0;
+  animation: intro-halo 1.3s var(--ease-organic) 2.45s forwards;
+}
+.intro-tree {
+  position: absolute;
+  left: 50%;
+  width: var(--tw);
+  height: auto;
+  /* el suelo del árbol (66,6 % de su alto, que es 0,747 × su ancho) cae justo sobre la línea */
+  top: calc(var(--gy) - var(--tw) * 0.4975);
+  transform: translateX(-50%);
+}
+.intro .bt-anim .bt-ground { display: none; }
+.intro .bt-anim .bt-roots-clip { animation-duration: 1.05s; animation-delay: 1.5s; }
+.intro .bt-anim .bt-crown-clip { animation-duration: 1.05s; animation-delay: 2.05s; }
+.intro .bt-anim .bt-ring { animation-duration: 0.65s; animation-delay: calc(2.6s + var(--r) * 0.14s); }
+
+.intro-sign {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--gy) + var(--tw) * 0.25 + clamp(1rem, 4svh, 2.25rem));
+  padding-inline: 1.5rem;
+  text-align: center;
+}
+.intro-name {
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.1rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  animation: intro-in 0.85s var(--ease-organic) 3.1s both;
+}
+.intro-role {
+  margin-top: 0.7rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  color: var(--color-sage-deep);
+  animation: intro-in 0.85s var(--ease-organic) 3.3s both;
+}
+.intro-services {
+  margin: 0.9rem auto 0;
+  max-width: 24rem;
+  text-wrap: balance;
+  font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.3rem);
+  line-height: 1.35;
+  color: var(--color-ink-soft);
+  animation: intro-in 0.85s var(--ease-organic) 3.5s both;
+}
+
 .intro-skip {
   position: fixed;
   right: 1rem;
   bottom: 1rem;
   z-index: 101;
   background: var(--color-paper);
-  animation: fade-out 0.4s var(--ease-organic) 2.65s forwards;
+  animation: intro-out 0.35s var(--ease-organic) 4.5s forwards, intro-gone 0s linear 4.85s forwards;
 }
+
+/* Saltar: el suelo se abre en el momento (otros nombres de keyframes para que la animación reinicie) */
+@keyframes intro-sky-skip { from { transform: none; } to { transform: translateY(-100%); } }
+@keyframes intro-soil-skip { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes intro-out-skip { to { opacity: 0; } }
+@keyframes intro-gone-skip { to { visibility: hidden; } }
+.intro-leaving .intro { animation: intro-gone-skip 0s linear 0.9s forwards; }
+.intro-leaving .intro-sky { animation: intro-sky-skip 0.8s cubic-bezier(0.76, 0, 0.24, 1) 0.1s forwards; }
+.intro-leaving .intro-soil { animation: intro-soil-skip 0.8s cubic-bezier(0.76, 0, 0.24, 1) 0.1s forwards; }
+.intro-leaving .intro-stage, .intro-leaving .intro-skip { animation: intro-out-skip 0.25s var(--ease-organic) forwards; }
+
 .intro-done .intro, .intro-done .intro-skip { display: none; }
 
 /* Armado de la web: el hero entra en secuencia cuando se retira la intro */
